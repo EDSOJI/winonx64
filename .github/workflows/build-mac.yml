@@ -43,10 +43,15 @@ jobs:
           cp assets/icon.png build/icon.iconset/icon_512x512@2x.png
           iconutil -c icns build/icon.iconset -o assets/icon.icns
 
-      - name: Build native macOS DMG installers (arm64 + x64)
+      - name: Build native macOS DMG installer (Apple Silicon arm64)
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
-        run: npx electron-builder --mac dmg --arm64 --x64 --publish never
+        run: npx electron-builder --mac dmg --arm64 --publish never
+
+      - name: Build native macOS DMG installer (Intel x64)
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --mac dmg --x64 --publish never
 
       - name: Verify built DMG installers
         run: |

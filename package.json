@@ -54,7 +54,7 @@
       ]
     },
     "dmg": {
-      "title": "WinOnX 64",
+      "title": "WinOnX 64 ${version} (${arch})",
       "contents": [
         { "x": 140, "y": 170 },
         { "x": 400, "y": 170, "type": "link", "path": "/Applications" }
