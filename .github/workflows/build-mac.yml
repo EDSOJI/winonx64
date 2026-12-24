@@ -1,0 +1,77 @@
+name: Build Native macOS Installers
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    name: Build macOS DMG (Apple Silicon + Intel)
+    runs-on: macos-14
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit & integration tests
+        run: npm test
+
+      - name: Generate native macOS .icns icon
+        run: |
+          mkdir -p build/icon.iconset
+          sips -z 16 16     assets/icon.png --out build/icon.iconset/icon_16x16.png
+          sips -z 32 32     assets/icon.png --out build/icon.iconset/icon_16x16@2x.png
+          sips -z 32 32     assets/icon.png --out build/icon.iconset/icon_32x32.png
+          sips -z 64 64     assets/icon.png --out build/icon.iconset/icon_32x32@2x.png
+          sips -z 128 128   assets/icon.png --out build/icon.iconset/icon_128x128.png
+          sips -z 256 256   assets/icon.png --out build/icon.iconset/icon_128x128@2x.png
+          sips -z 256 256   assets/icon.png --out build/icon.iconset/icon_256x256.png
+          sips -z 512 512   assets/icon.png --out build/icon.iconset/icon_256x256@2x.png
+          sips -z 512 512   assets/icon.png --out build/icon.iconset/icon_512x512.png
+          cp assets/icon.png build/icon.iconset/icon_512x512@2x.png
+          iconutil -c icns build/icon.iconset -o assets/icon.icns
+
+      - name: Build native macOS DMG installers (arm64 + x64)
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --mac dmg --arm64 --x64 --publish never
+
+      - name: Verify built DMG installers
+        run: |
+          ls -lh dist/*.dmg
+          for dmg in dist/*.dmg; do
+            hdiutil verify "$dmg"
+          done
+
+      - name: Upload macOS DMG artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: winonx64-macos-dmgs
+          path: |
+            dist/*.dmg
+          if-no-files-found: error
+
+      - name: Publish GitHub Release v1.0.0-mac
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v1.0.0-mac"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.dmg --clobber
+          else
+            gh release create "$TAG" dist/*.dmg \
+              --title "WinOnX 64 v1.0.0 (Native macOS DMG)" \
+              --notes "Native macOS DMG installers compiled and ad-hoc signed on macOS 14 (Apple Silicon arm64 and Intel x64)."
+          fi

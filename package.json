@@ -1,0 +1,70 @@
+{
+  "name": "winonx64",
+  "version": "1.0.0",
+  "description": "WinOnX 64 — Cross-platform 64-bit Wine bottle manager and Windows application launcher for macOS and Linux.",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "web": "node src/server/startWeb.js",
+    "test": "node --test tests/*.test.js",
+    "dist:mac": "electron-builder --mac",
+    "dist:linux": "electron-builder --linux",
+    "dist": "electron-builder"
+  },
+  "keywords": [
+    "winonx",
+    "winonx64",
+    "wine",
+    "wine64",
+    "windows-on-mac",
+    "bottles",
+    "electron",
+    "launcher"
+  ],
+  "author": "WinOnX 64 Open Source Contributors <support@winonx64.local>",
+  "homepage": "https://github.com/winonx64/winonx64",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.winonx64.app",
+    "productName": "WinOnX 64",
+    "afterPack": "scripts/afterPackMac.js",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "mac": {
+      "icon": "assets/icon.icns",
+      "category": "public.app-category.utilities",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "identity": null,
+      "target": [
+        {
+          "target": "dmg",
+          "arch": ["arm64", "x64"]
+        }
+      ]
+    },
+    "dmg": {
+      "title": "WinOnX 64",
+      "contents": [
+        { "x": 140, "y": 170 },
+        { "x": 400, "y": 170, "type": "link", "path": "/Applications" }
+      ]
+    },
+    "linux": {
+      "icon": "assets/icon.png",
+      "category": "Utility",
+      "maintainer": "WinOnX 64 Open Source Contributors <support@winonx64.local>",
+      "target": ["AppImage", "deb"]
+    }
+  }
+}

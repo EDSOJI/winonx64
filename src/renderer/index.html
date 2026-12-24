@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WinOnX 64 — Run Windows Applications on macOS &amp; Linux</title>
+  <meta name="description" content="WinOnX 64 is a lightweight 64-bit Wine bottle manager and Windows application launcher for macOS and Linux." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='1' y='1' width='38' height='38' rx='9' fill='%231E66F5'/%3E%3Cpath d='M10 13.4L19 12.1V19.6H10V13.4Z' fill='%23FFF'/%3E%3Cpath d='M20.4 11.9L30 10.5V19.6H20.4V11.9Z' fill='%23FFF' fill-opacity='.9'/%3E%3Cpath d='M10 20.9H19V28.4L10 27.1V20.9Z' fill='%23FFF' fill-opacity='.88'/%3E%3Cpath d='M20.4 20.9H30V30L20.4 28.6V20.9Z' fill='%23FFF'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app-shell" class="app-shell">
+    <!-- Left Sidebar: Bottles / Virtual Environments -->
+    <aside class="sidebar" aria-label="Bottles sidebar">
+      <div class="sidebar-drag-strip"></div>
+
+      <div class="brand-header">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="34" height="34" fill="none">
+            <rect x="1" y="1" width="38" height="38" rx="9" fill="url(#winonxBg)" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
+            <path d="M10 13.4L19 12.1V19.6H10V13.4Z" fill="#FFFFFF" fill-opacity="0.96"/>
+            <path d="M20.4 11.9L30 10.5V19.6H20.4V11.9Z" fill="#FFFFFF" fill-opacity="0.88"/>
+            <path d="M10 20.9H19V28.4L10 27.1V20.9Z" fill="#FFFFFF" fill-opacity="0.86"/>
+            <path d="M20.4 20.9H30V30L20.4 28.6V20.9Z" fill="#FFFFFF" fill-opacity="0.96"/>
+            <defs>
+              <linearGradient id="winonxBg" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#1E66F5"/>
+                <stop offset="1" stop-color="#0B3D91"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <div class="brand-title-row">
+            <span class="brand-title">WinOnX</span>
+            <span class="brand-arch-tag">64</span>
+          </div>
+          <span class="brand-subtitle">Wine Compatibility Layer</span>
+        </div>
+      </div>
+
+      <button id="btn-wine-status" class="engine-status-pill" type="button" title="Configure Wine 64-bit Engine">
+        <span id="engine-status-dot" class="status-dot"></span>
+        <span id="engine-status-text" class="engine-status-text">Checking Wine...</span>
+        <svg class="chevron-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M6 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+
+      <div class="sidebar-section-header">
+        <span class="section-label">Bottles</span>
+        <button id="btn-new-bottle" class="icon-action-btn" type="button" title="Create New Bottle">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M8 3.2v9.6M3.2 8h9.6" stroke-linecap="round"/>
+          </svg>
+          <span>New</span>
+        </button>
+      </div>
+
+      <nav id="bottle-list" class="bottle-list" aria-label="Wine bottles"></nav>
+
+      <div class="sidebar-footer">
+        <button id="btn-open-engine-settings" class="sidebar-footer-btn" type="button">
+          <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="8" cy="8" r="2.5"/>
+            <path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1" stroke-linecap="round"/>
+          </svg>
+          <span>Wine Engine</span>
+        </button>
+        <button id="btn-toggle-theme" class="sidebar-footer-btn icon-only" type="button" title="Toggle light/dark appearance">
+          <svg id="theme-icon" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M13.5 9.8A5.5 5.5 0 0 1 6.2 2.5a5.5 5.5 0 1 0 7.3 7.3z" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Wine Missing Banner (hidden when Wine is detected) -->
+      <div id="wine-warning-banner" class="warning-banner hidden" role="status">
+        <div class="warning-banner-content">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7">
+            <path d="M10 3L18 17H2L10 3Z" stroke-linejoin="round"/>
+            <path d="M10 8.2v3.6M10 14.3h.01" stroke-linecap="round"/>
+          </svg>
+          <div>
+            <strong>Wine 64-bit runtime not detected on this system.</strong>
+            <span>You can create bottles, configure drives, and organize apps now. Install Wine to execute <code>.exe</code> and <code>.msi</code> binaries.</span>
+          </div>
+        </div>
+        <button id="btn-banner-setup" class="btn btn-sm btn-secondary" type="button">Setup Guide</button>
+      </div>
+
+      <!-- Empty State when no bottle exists -->
+      <section id="empty-workspace" class="empty-workspace hidden">
+        <div class="empty-card">
+          <h1>Create your first Windows bottle</h1>
+          <p>A bottle is a self-contained virtual Windows <code>C:</code> drive with its own registry, .NET Mono runtime, and sandboxed folder permissions.</p>
+          <button id="btn-empty-create-bottle" class="btn btn-primary" type="button">Create New Bottle</button>
+        </div>
+      </section>
+
+      <!-- Active Bottle View -->
+      <section id="bottle-workspace" class="bottle-workspace hidden">
+        <header class="workspace-header">
+          <div class="workspace-title-group">
+            <div class="title-row">
+              <h1 id="active-bottle-name">Main Windows 10 (64-bit)</h1>
+              <span id="active-bottle-arch" class="meta-badge">64-bit</span>
+              <span id="active-bottle-winver" class="meta-badge neutral">Windows 10</span>
+              <span id="active-bottle-running-badge" class="meta-badge running hidden">0 running</span>
+            </div>
+            <p id="active-bottle-path" class="workspace-path"></p>
+          </div>
+
+          <div class="workspace-actions">
+            <button id="btn-open-drive-c" class="btn btn-secondary" type="button" title="Open virtual C: drive folder">
+              <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.4 1.5H12.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5v-7z" stroke-linejoin="round"/>
+              </svg>
+              <span>Open C:</span>
+            </button>
+            <button id="btn-scan-apps" class="btn btn-secondary" type="button" title="Scan C:\Program Files for installed executables">
+              <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5">
+                <circle cx="7.2" cy="7.2" r="4.7"/>
+                <path d="M10.8 10.8L14 14" stroke-linecap="round"/>
+              </svg>
+              <span>Scan Apps</span>
+            </button>
+            <button id="btn-kill-bottle" class="btn btn-danger-ghost hidden" type="button" title="Force stop all Wine processes in this bottle">
+              <span>Kill All</span>
+            </button>
+            <button id="btn-install-exe" class="btn btn-primary" type="button">
+              <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M8 2.5v7.5m0 0L5.2 7.2M8 10l2.8-2.8M3 12.8h10" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span>Install / Run .exe</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Segmented Tab Control -->
+        <div class="tabs-bar" role="tablist" aria-label="Bottle sections">
+          <div class="segmented-control">
+            <button class="tab-btn active" role="tab" aria-selected="true" data-tab="apps" id="tab-apps" type="button">
+              Applications <span id="tab-apps-count" class="tab-count">0</span>
+            </button>
+            <button class="tab-btn" role="tab" aria-selected="false" data-tab="drives" id="tab-drives" type="button">
+              Sandbox &amp; Drives
+            </button>
+            <button class="tab-btn" role="tab" aria-selected="false" data-tab="config" id="tab-config" type="button">
+              Configuration &amp; .NET
+            </button>
+            <button class="tab-btn" role="tab" aria-selected="false" data-tab="monitor" id="tab-monitor" type="button">
+              Processes &amp; Logs <span id="tab-proc-count" class="tab-count hidden">0</span>
+            </button>
+          </div>
+
+          <div class="tabs-right-tools">
+            <div class="search-field" id="apps-search-wrap">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5">
+                <circle cx="7" cy="7" r="4.5"/>
+                <path d="M10.5 10.5L13.5 13.5" stroke-linecap="round"/>
+              </svg>
+              <input id="app-search-input" type="search" placeholder="Filter applications..." autocomplete="off" />
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 1: APPLICATIONS -->
+        <div id="panel-apps" class="tab-panel active" role="tabpanel" aria-labelledby="tab-apps">
+          <!-- Drag & Drop Zone -->
+          <div id="exe-dropzone" class="dropzone" tabindex="0">
+            <div class="dropzone-left">
+              <div class="dropzone-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7">
+                  <path d="M12 4v11m0 0l-4-4m4 4l4-4" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M4 17v1.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V17" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <div>
+                <div class="dropzone-title">Drop a Windows <code>.exe</code> or <code>.msi</code> installer here</div>
+                <div class="dropzone-sub">Run installers directly inside this bottle, or pin portable Windows apps for one-click launch.</div>
+              </div>
+            </div>
+            <div class="dropzone-actions">
+              <button id="btn-dropzone-run" class="btn btn-sm btn-secondary" type="button">Browse Installer...</button>
+              <button id="btn-dropzone-pin" class="btn btn-sm btn-ghost" type="button">+ Pin App Shortcut</button>
+            </div>
+          </div>
+
+          <!-- Pinned / Installed Windows Apps -->
+          <div class="panel-section">
+            <div class="section-heading-row">
+              <h2>Installed Applications</h2>
+              <span id="apps-summary-text" class="section-meta"></span>
+            </div>
+            <div id="apps-grid" class="apps-grid"></div>
+            <div id="apps-empty-state" class="inline-empty hidden">
+              <p>No Windows applications pinned in this bottle yet.</p>
+              <div class="inline-empty-actions">
+                <button id="btn-inline-install" class="btn btn-sm btn-primary" type="button">Install .exe / .msi</button>
+                <button id="btn-inline-scan" class="btn btn-sm btn-secondary" type="button">Scan Program Files</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Built-in Wine / Windows Utilities -->
+          <div class="panel-section">
+            <div class="section-heading-row">
+              <h2>Windows System Utilities</h2>
+              <span class="section-meta">Built-in Wine tools for this bottle</span>
+            </div>
+            <div id="utilities-grid" class="utilities-grid"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: SANDBOX & DRIVES -->
+        <div id="panel-drives" class="tab-panel" role="tabpanel" aria-labelledby="tab-drives">
+          <div class="panel-section">
+            <div class="section-heading-row">
+              <div>
+                <h2>Sandbox Folder Isolation</h2>
+                <p class="section-description">Choose exactly which host folders Windows apps inside this bottle can see — matching WinOnX 64's sandbox model.</p>
+              </div>
+              <button id="btn-add-drive" class="btn btn-primary btn-sm" type="button">+ Mount Host Folder</button>
+            </div>
+
+            <div class="settings-card">
+              <div class="setting-row">
+                <div class="setting-info">
+                  <div class="setting-title">Restrict Host Filesystem (Hide <code>Z:\</code> Root Drive)</div>
+                  <div class="setting-desc">Recommended for safety. Prevents Windows executables from browsing your entire macOS/Linux root filesystem. Only <code>C:\</code> and explicitly mounted folders below remain visible.</div>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="toggle-sandbox-z" />
+                  <span class="toggle-track"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-section">
+            <div class="section-heading-row">
+              <h2>Mapped Windows Drives</h2>
+              <span id="drives-count-meta" class="section-meta"></span>
+            </div>
+            <div id="drives-list" class="drives-list"></div>
+          </div>
+        </div>
+
+        <!-- TAB 3: CONFIGURATION & RUNTIME -->
+        <div id="panel-config" class="tab-panel" role="tabpanel" aria-labelledby="tab-config">
+          <form id="bottle-config-form" class="config-layout">
+            <div class="panel-section">
+              <div class="section-heading-row">
+                <h2>Windows Compatibility &amp; Display</h2>
+                <button type="submit" class="btn btn-primary btn-sm" id="btn-save-config">Save &amp; Apply</button>
+              </div>
+
+              <div class="settings-card">
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <label class="setting-title" for="cfg-bottle-name">Bottle Name</label>
+                    <div class="setting-desc">Display label shown in your sidebar and process monitor.</div>
+                  </div>
+                  <input type="text" id="cfg-bottle-name" class="form-input compact-input" required />
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <label class="setting-title" for="cfg-win-version">Emulated Windows Version</label>
+                    <div class="setting-desc">Reported to installers and Windows APIs inside this bottle.</div>
+                  </div>
+                  <select id="cfg-win-version" class="form-select compact-input"></select>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <label class="setting-title" for="cfg-dpi">Display Scaling (DPI / Retina)</label>
+                    <div class="setting-desc">Increase DPI for sharp rendering on Retina / 4K displays.</div>
+                  </div>
+                  <select id="cfg-dpi" class="form-select compact-input">
+                    <option value="96">96 DPI (100% Standard)</option>
+                    <option value="120">120 DPI (125% Medium)</option>
+                    <option value="144">144 DPI (150% HiDPI)</option>
+                    <option value="192">192 DPI (200% Retina)</option>
+                  </select>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <div class="setting-title">Emulate Virtual Windows Desktop</div>
+                    <div class="setting-desc">Run apps inside a contained desktop window (useful for fullscreen or older fixed-resolution apps).</div>
+                  </div>
+                  <label class="toggle-switch">
+                    <input type="checkbox" id="cfg-virtual-desktop" />
+                    <span class="toggle-track"></span>
+                  </label>
+                </div>
+
+                <div class="setting-row" id="row-desktop-res">
+                  <div class="setting-info">
+                    <label class="setting-title" for="cfg-desktop-res">Virtual Desktop Resolution</label>
+                    <div class="setting-desc">Canvas size for the contained Windows desktop.</div>
+                  </div>
+                  <select id="cfg-desktop-res" class="form-select compact-input">
+                    <option value="1024x768">1024 × 768 (Classic 4:3)</option>
+                    <option value="1280x800">1280 × 800 (WXGA)</option>
+                    <option value="1440x900">1440 × 900 (MacBook)</option>
+                    <option value="1920x1080">1920 × 1080 (Full HD)</option>
+                    <option value="2560x1440">2560 × 1440 (QHD)</option>
+                  </select>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <div class="setting-title">Built-in .NET Support (Wine Mono)</div>
+                    <div class="setting-desc">Enable Mono runtime integration for .NET Framework applications.</div>
+                  </div>
+                  <label class="toggle-switch">
+                    <input type="checkbox" id="cfg-enable-mono" />
+                    <span class="toggle-track"></span>
+                  </label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <div class="setting-title">Enable ESync Performance Mode</div>
+                    <div class="setting-desc">Reduces synchronization overhead for multi-threaded Windows apps.</div>
+                  </div>
+                  <label class="toggle-switch">
+                    <input type="checkbox" id="cfg-esync" />
+                    <span class="toggle-track"></span>
+                  </label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <label class="setting-title" for="cfg-dll-overrides">DLL Overrides (<code>WINEDLLOVERRIDES</code>)</label>
+                    <div class="setting-desc">Optional semicolon-separated overrides, e.g. <code>vcruntime140=n,b</code>.</div>
+                  </div>
+                  <input type="text" id="cfg-dll-overrides" class="form-input compact-input mono" placeholder="e.g. d3d11=n,b" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Runtimes / Winetricks -->
+            <div class="panel-section">
+              <div class="section-heading-row">
+                <div>
+                  <h2>Runtimes &amp; Dependencies</h2>
+                  <p class="section-description">Install common Windows libraries and .NET components into this bottle using Winetricks.</p>
+                </div>
+              </div>
+              <div id="runtimes-grid" class="runtimes-grid"></div>
+            </div>
+
+            <!-- Bottle Lifecycle Actions -->
+            <div class="panel-section">
+              <div class="section-heading-row">
+                <h2>Bottle Maintenance</h2>
+              </div>
+              <div class="settings-card">
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <div class="setting-title">Initialize / Repair Prefix</div>
+                    <div class="setting-desc">Run <code>wineboot --init</code> to create or repair Windows registry hives and system directories.</div>
+                  </div>
+                  <button id="btn-init-prefix" class="btn btn-secondary btn-sm" type="button">Initialize Prefix</button>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <div class="setting-title">Simulate Windows Reboot</div>
+                    <div class="setting-desc">Run <code>wineboot -r</code> after installing drivers or multi-stage installers.</div>
+                  </div>
+                  <button id="btn-reboot-bottle" class="btn btn-secondary btn-sm" type="button">Reboot Bottle</button>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <div class="setting-title">Clone Bottle</div>
+                    <div class="setting-desc">Duplicate this bottle's entire <code>drive_c</code>, registry, and pinned apps into a new sandbox.</div>
+                  </div>
+                  <button id="btn-clone-bottle" class="btn btn-secondary btn-sm" type="button">Clone Bottle</button>
+                </div>
+                <div class="setting-row danger-row">
+                  <div class="setting-info">
+                    <div class="setting-title danger-text">Delete Bottle</div>
+                    <div class="setting-desc">Permanently removes this bottle's virtual <code>C:</code> drive and all installed Windows files inside it.</div>
+                  </div>
+                  <button id="btn-delete-bottle" class="btn btn-danger btn-sm" type="button">Delete Bottle</button>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- TAB 4: PROCESSES & LOGS -->
+        <div id="panel-monitor" class="tab-panel" role="tabpanel" aria-labelledby="tab-monitor">
+          <div class="panel-section">
+            <div class="section-heading-row">
+              <h2>Running Windows Processes</h2>
+              <button id="btn-monitor-kill-all" class="btn btn-danger-ghost btn-sm" type="button">Terminate All in Bottle</button>
+            </div>
+            <div id="processes-list" class="processes-list"></div>
+          </div>
+
+          <div class="panel-section console-section">
+            <div class="section-heading-row">
+              <h2>Wine Output Console</h2>
+              <div class="console-actions">
+                <button id="btn-copy-logs" class="btn btn-ghost btn-sm" type="button">Copy Logs</button>
+                <button id="btn-clear-logs" class="btn btn-ghost btn-sm" type="button">Clear</button>
+              </div>
+            </div>
+            <div id="console-output" class="console-output" role="log" aria-live="polite"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: New Bottle Wizard -->
+  <div id="modal-new-bottle" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-new-bottle-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="modal-new-bottle-title">Create New Bottle</h2>
+        <button class="modal-close-btn" data-close-modal="modal-new-bottle" type="button" aria-label="Close">&times;</button>
+      </div>
+      <form id="form-new-bottle" class="modal-body">
+        <div class="form-field">
+          <label for="new-bottle-name">Bottle Name</label>
+          <input id="new-bottle-name" class="form-input" type="text" placeholder="e.g. Office Suite, Accounting Tools, Retro Games" required />
+        </div>
+
+        <div class="form-field">
+          <label>Preset Environment</label>
+          <div id="preset-cards" class="preset-cards"></div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label for="new-bottle-arch">Architecture</label>
+            <select id="new-bottle-arch" class="form-select">
+              <option value="win64">64-bit (win64 — Recommended)</option>
+              <option value="win32">32-bit (win32 — Legacy Apps)</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="new-bottle-winver">Windows Version</label>
+            <select id="new-bottle-winver" class="form-select"></select>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-close-modal="modal-new-bottle" type="button">Cancel</button>
+          <button class="btn btn-primary" id="btn-submit-new-bottle" type="submit">Create Bottle</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Install / Run Executable or Pin App -->
+  <div id="modal-run-exe" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-run-exe-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="modal-run-exe-title">Install or Run Windows Application</h2>
+        <button class="modal-close-btn" data-close-modal="modal-run-exe" type="button" aria-label="Close">&times;</button>
+      </div>
+      <form id="form-run-exe" class="modal-body">
+        <div class="form-field">
+          <label for="run-exe-path">Executable or Installer Path (<code>.exe</code>, <code>.msi</code>, <code>.bat</code>)</label>
+          <div class="input-with-btn">
+            <input id="run-exe-path" class="form-input mono" type="text" placeholder="/path/to/setup.exe or app.msi" required />
+            <button id="btn-browse-exe" class="btn btn-secondary" type="button">Browse...</button>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label for="run-exe-name">Display Name (optional)</label>
+            <input id="run-exe-name" class="form-input" type="text" placeholder="Auto-detected from filename" />
+          </div>
+          <div class="form-field">
+            <label for="run-exe-args">Command-Line Arguments (optional)</label>
+            <input id="run-exe-args" class="form-input mono" type="text" placeholder="e.g. /S or --portable" />
+          </div>
+        </div>
+
+        <label class="checkbox-row">
+          <input id="run-exe-pin" type="checkbox" checked />
+          <span>Pin this executable to the bottle's Applications list</span>
+        </label>
+
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-close-modal="modal-run-exe" type="button">Cancel</button>
+          <button class="btn btn-secondary" id="btn-pin-only" type="button">Pin Only</button>
+          <button class="btn btn-primary" id="btn-run-now" type="submit">Run in Wine 64</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Edit Pinned App -->
+  <div id="modal-edit-app" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-edit-app-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="modal-edit-app-title">Application Properties</h2>
+        <button class="modal-close-btn" data-close-modal="modal-edit-app" type="button" aria-label="Close">&times;</button>
+      </div>
+      <form id="form-edit-app" class="modal-body">
+        <input type="hidden" id="edit-app-id" />
+        <div class="form-field">
+          <label for="edit-app-name">Application Name</label>
+          <input id="edit-app-name" class="form-input" type="text" required />
+        </div>
+        <div class="form-field">
+          <label for="edit-app-path">Executable Path</label>
+          <input id="edit-app-path" class="form-input mono" type="text" required />
+        </div>
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label for="edit-app-args">Launch Arguments</label>
+            <input id="edit-app-args" class="form-input mono" type="text" />
+          </div>
+          <div class="form-field">
+            <label for="edit-app-workdir">Working Directory</label>
+            <input id="edit-app-workdir" class="form-input mono" type="text" placeholder="Default: executable folder" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-close-modal="modal-edit-app" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Scan Results -->
+  <div id="modal-scan-results" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-scan-title">
+    <div class="modal-dialog wide">
+      <div class="modal-header">
+        <h2 id="modal-scan-title">Discovered Windows Applications</h2>
+        <button class="modal-close-btn" data-close-modal="modal-scan-results" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-lead">Scanned <code>drive_c/Program Files</code>, <code>Program Files (x86)</code>, and user programs inside this bottle.</p>
+        <div id="scan-results-list" class="scan-results-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close-modal="modal-scan-results" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Mount Host Folder -->
+  <div id="modal-add-drive" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-add-drive-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="modal-add-drive-title">Mount Host Folder as Windows Drive</h2>
+        <button class="modal-close-btn" data-close-modal="modal-add-drive" type="button" aria-label="Close">&times;</button>
+      </div>
+      <form id="form-add-drive" class="modal-body">
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label for="drive-letter-select">Drive Letter</label>
+            <select id="drive-letter-select" class="form-select"></select>
+          </div>
+          <div class="form-field">
+            <label for="drive-label-input">Label</label>
+            <input id="drive-label-input" class="form-input" type="text" placeholder="e.g. Shared Projects" />
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="drive-host-path">Host Directory Path</label>
+          <div class="input-with-btn">
+            <input id="drive-host-path" class="form-input mono" type="text" placeholder="/Users/you/Documents" required />
+            <button id="btn-browse-folder" class="btn btn-secondary" type="button">Browse...</button>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-close-modal="modal-add-drive" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Mount Drive</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Wine Engine Diagnostics & Setup -->
+  <div id="modal-wine-engine" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-wine-title">
+    <div class="modal-dialog wide">
+      <div class="modal-header">
+        <h2 id="modal-wine-title">Wine 64-bit Engine</h2>
+        <button class="modal-close-btn" data-close-modal="modal-wine-engine" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="wine-diagnostics-panel" class="diagnostics-card"></div>
+
+        <form id="form-wine-path" class="form-field" style="margin-top: 16px;">
+          <label for="custom-wine-path">Custom Wine Binary Path (optional override)</label>
+          <div class="input-with-btn">
+            <input id="custom-wine-path" class="form-input mono" type="text" placeholder="Auto-detect (e.g. /opt/homebrew/bin/wine64 or /usr/bin/wine64)" />
+            <button id="btn-browse-wine" class="btn btn-secondary" type="button">Browse...</button>
+            <button class="btn btn-primary" type="submit">Apply</button>
+          </div>
+        </form>
+
+        <div id="wine-install-guides" class="install-guides"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-recheck-wine" class="btn btn-secondary" type="button">Re-detect Wine</button>
+        <button class="btn btn-primary" data-close-modal="modal-wine-engine" type="button">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="api.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
